@@ -1,0 +1,90 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+class DbHelper {
+  DbHelper._();
+  static final DbHelper instance = DbHelper._();
+
+  Future<Database>? _db;
+
+  Future<Database> get database => _db ??= _open();
+
+  static String hashPassword(String password) =>
+      sha256.convert(utf8.encode(password)).toString();
+
+  Future<Database> _open() async {
+    final path = join(await getDatabasesPath(), 'lagora.db');
+    return openDatabase(
+      path,
+      version: 1,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: _create,
+    );
+  }
+
+  Future<void> _create(Database db, int version) async {
+    await db.execute('''
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nama TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                no_wa TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('penjual', 'pembeli'))
+            )
+        ''');
+    await db.execute('''
+            CREATE TABLE kategori (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nama TEXT NOT NULL UNIQUE
+            )
+        ''');
+    await db.execute('''
+            CREATE TABLE barang (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kategori_id INTEGER NOT NULL REFERENCES kategori(id),
+                nama TEXT NOT NULL,
+                harga INTEGER NOT NULL CHECK (harga > 0),
+                kondisi TEXT NOT NULL,
+                deskripsi TEXT NOT NULL,
+                foto_path TEXT
+            )
+        ''');
+    await db.execute('''
+            CREATE TABLE pesanan (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                pembeli_id INTEGER NOT NULL REFERENCES users(id),
+                barang_id INTEGER NOT NULL REFERENCES barang(id),
+                harga_sepakat INTEGER NOT NULL CHECK (harga_sepakat > 0),
+                lokasi_cod TEXT NOT NULL,
+                jadwal_cod TEXT NOT NULL,
+                tanggal TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'dipesan'
+                    CHECK (status IN ('dipesan', 'dikonfirmasi', 'selesai', 'ditolak')),
+                bukti_path TEXT
+            )
+        ''');
+    await db.execute('''
+            CREATE TABLE ulasan (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                pesanan_id INTEGER NOT NULL UNIQUE REFERENCES pesanan(id),
+                rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+                komentar TEXT NOT NULL
+            )
+        ''');
+
+    await db.insert('users', {
+      'nama': 'Toko Lagora',
+      'email': 'penjual@lagora.com',
+      'password': hashPassword('penjual123'),
+      'no_wa': '6281234567890',
+      'role': 'penjual',
+    });
+    for (final nama in ['Elektronik', 'Fashion', 'Olahraga', 'Lainnya']) {
+      await db.insert('kategori', {'nama': nama});
+    }
+  }
+}
