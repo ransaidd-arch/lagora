@@ -5,46 +5,48 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DbHelper {
-  DbHelper._();
-  static final DbHelper instance = DbHelper._();
+    DbHelper._();
+    static final DbHelper instance = DbHelper._();
 
-  Future<Database>? _db;
+    Future<Database>? _db;
 
-  Future<Database> get database => _db ??= _open();
+    Future<Database> get database => _db ??= _open();
 
-  static String hashPassword(String password) =>
-      sha256.convert(utf8.encode(password)).toString();
+    static String hashPassword(String password) =>
+        sha256.convert(utf8.encode(password)).toString();
 
-  Future<Database> _open() async {
-    final path = join(await getDatabasesPath(), 'lagora.db');
-    return openDatabase(
-      path,
-      version: 1,
-      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
-      onCreate: _create,
-    );
-  }
+    Future<Database> _open() async {
+        final path = join(await getDatabasesPath(), 'lagora.db');
+        return openDatabase(
+            path,
+            version: 1,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onCreate: _create,
+        );
+    }
 
-  Future<void> _create(Database db, int version) async {
-    await db.execute('''
+    Future<void> _create(Database db, int version) async {
+        await db.execute('''
             CREATE TABLE users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nama TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL,
                 password TEXT NOT NULL,
                 no_wa TEXT NOT NULL,
-                role TEXT NOT NULL CHECK (role IN ('penjual', 'pembeli'))
+                role TEXT NOT NULL CHECK (role IN ('penjual', 'pembeli')),
+                UNIQUE (email, role)
             )
         ''');
-    await db.execute('''
+        await db.execute('''
             CREATE TABLE kategori (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nama TEXT NOT NULL UNIQUE
             )
         ''');
-    await db.execute('''
+        await db.execute('''
             CREATE TABLE barang (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                penjual_id INTEGER NOT NULL REFERENCES users(id),
                 kategori_id INTEGER NOT NULL REFERENCES kategori(id),
                 nama TEXT NOT NULL,
                 harga INTEGER NOT NULL CHECK (harga > 0),
@@ -53,7 +55,7 @@ class DbHelper {
                 foto_path TEXT
             )
         ''');
-    await db.execute('''
+        await db.execute('''
             CREATE TABLE pesanan (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pembeli_id INTEGER NOT NULL REFERENCES users(id),
@@ -67,7 +69,7 @@ class DbHelper {
                 bukti_path TEXT
             )
         ''');
-    await db.execute('''
+        await db.execute('''
             CREATE TABLE ulasan (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pesanan_id INTEGER NOT NULL UNIQUE REFERENCES pesanan(id),
@@ -76,15 +78,15 @@ class DbHelper {
             )
         ''');
 
-    await db.insert('users', {
-      'nama': 'Toko Lagora',
-      'email': 'penjual@lagora.com',
-      'password': hashPassword('penjual123'),
-      'no_wa': '6282324079074',
-      'role': 'penjual',
-    });
-    for (final nama in ['Elektronik', 'Fashion', 'Olahraga', 'Lainnya']) {
-      await db.insert('kategori', {'nama': nama});
+        await db.insert('users', {
+            'nama': 'Toko Lagora',
+            'email': 'penjual@lagora.com',
+            'password': hashPassword('penjual123'),
+            'no_wa': '6281234567890',
+            'role': 'penjual',
+        });
+        for (final nama in ['Elektronik', 'Fashion', 'Olahraga', 'Lainnya']) {
+            await db.insert('kategori', {'nama': nama});
+        }
     }
-  }
 }
