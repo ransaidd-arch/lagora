@@ -80,7 +80,7 @@ class DbHelper {
       'nama': 'Toko Lagora',
       'email': 'penjual@lagora.com',
       'password': hashPassword('penjual123'),
-      'no_wa': '6281234567890',
+      'no_wa': '6282324079074',
       'role': 'penjual',
     });
     for (final nama in ['Elektronik', 'Fashion', 'Olahraga', 'Lainnya']) {

@@ -3,13 +3,21 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'barang_list.dart';
 import 'login_screen.dart';
+import 'pesanan_list.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.user});
 
   final Map<String, Object?> user;
 
-  Future<void> _logout(BuildContext context) async {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _tab = 0;
+
+  Future<void> _logout() async {
     final yakin = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -29,7 +37,7 @@ class HomeScreen extends StatelessWidget {
     if (yakin != true) return;
 
     await AuthService.logout();
-    if (!context.mounted) return;
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -39,19 +47,38 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final penjual = user['role'] == 'penjual';
+    final penjual = widget.user['role'] == 'penjual';
+    final judul = penjual
+        ? ['Kelola Barang', 'Pesanan Masuk']
+        : ['Lagora', 'Riwayat Pesanan'];
     return Scaffold(
       appBar: AppBar(
-        title: Text(penjual ? 'Kelola Barang' : 'Lagora'),
+        title: Text(judul[_tab]),
         actions: [
           IconButton(
-            onPressed: () => _logout(context),
+            onPressed: _logout,
             icon: const Icon(Icons.logout),
             tooltip: 'Keluar',
           ),
         ],
       ),
-      body: BarangList(penjual: penjual),
+      body: _tab == 0
+          ? BarangList(penjual: penjual)
+          : PesananList(penjual: penjual, userId: widget.user['id'] as int),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.storefront),
+            label: penjual ? 'Barang' : 'Beranda',
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long),
+            label: penjual ? 'Pesanan' : 'Riwayat',
+          ),
+        ],
+      ),
     );
   }
 }

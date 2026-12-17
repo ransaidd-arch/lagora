@@ -32,6 +32,7 @@ class _BarangListState extends State<BarangList> {
     final barang = await BarangService.daftar(
       cari: _cari,
       kategoriId: _kategoriId,
+      hanyaTersedia: !widget.penjual,
     );
     if (!mounted) return;
     setState(() {

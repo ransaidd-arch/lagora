@@ -19,11 +19,18 @@ class BarangService {
   static Future<List<Map<String, Object?>>> daftar({
     String cari = '',
     int? kategoriId,
+    bool hanyaTersedia = false,
   }) async {
     final db = await DbHelper.instance.database;
+    var filter = 'nama LIKE ?';
+    if (kategoriId != null) filter += ' AND kategori_id = ?';
+    if (hanyaTersedia) {
+      filter += " AND id NOT IN "
+          "(SELECT barang_id FROM pesanan WHERE status != 'ditolak')";
+    }
     return db.query(
       'barang',
-      where: 'nama LIKE ?${kategoriId == null ? '' : ' AND kategori_id = ?'}',
+      where: filter,
       whereArgs: ['%$cari%', ?kategoriId],
       orderBy: 'id DESC',
     );
