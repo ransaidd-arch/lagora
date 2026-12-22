@@ -19,10 +19,17 @@ class DbHelper {
         final path = join(await getDatabasesPath(), 'lagora.db');
         return openDatabase(
             path,
-            version: 1,
+            version: 2,
             onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
             onCreate: _create,
+            onUpgrade: _upgrade,
         );
+    }
+
+    Future<void> _upgrade(Database db, int oldVersion, int newVersion) async {
+        if (oldVersion < 2) {
+            await db.execute('ALTER TABLE ulasan ADD COLUMN balasan TEXT');
+        }
     }
 
     Future<void> _create(Database db, int version) async {
@@ -74,7 +81,8 @@ class DbHelper {
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pesanan_id INTEGER NOT NULL UNIQUE REFERENCES pesanan(id),
                 rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
-                komentar TEXT NOT NULL
+                komentar TEXT NOT NULL,
+                balasan TEXT
             )
         ''');
 

@@ -6,7 +6,7 @@ import 'auth_service.dart';
 String rupiah(Object? angka) {
     final teks = '$angka'.replaceAllMapped(
         RegExp(r'\B(?=(\d{3})+(?!\d))'),
-            (_) => '.',
+        (_) => '.',
     );
     return 'Rp $teks';
 }

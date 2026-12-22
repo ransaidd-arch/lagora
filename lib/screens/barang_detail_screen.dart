@@ -6,7 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_service.dart';
 import '../services/barang_service.dart';
 import '../services/pesanan_service.dart';
+import '../services/ulasan_service.dart';
 import 'checkout_screen.dart';
+import 'ulasan_list.dart';
 
 class BarangDetailScreen extends StatefulWidget {
     const BarangDetailScreen({super.key, required this.barang});
@@ -20,12 +22,17 @@ class BarangDetailScreen extends StatefulWidget {
 class _BarangDetailScreenState extends State<BarangDetailScreen> {
     bool _pembeli = false;
     bool _sudahNego = false;
+    int _halaman = 0;
+    Map<String, Object?>? _penjual;
 
     @override
     void initState() {
         super.initState();
         AuthService.currentUser().then((user) {
             if (mounted) setState(() => _pembeli = user?['role'] == 'pembeli');
+        });
+        UlasanService.info(widget.barang['penjual_id'] as int).then((info) {
+            if (mounted) setState(() => _penjual = info);
         });
     }
 
@@ -49,13 +56,26 @@ class _BarangDetailScreenState extends State<BarangDetailScreen> {
     @override
     Widget build(BuildContext context) {
         final barang = widget.barang;
-        final foto = barang['foto_path'] as String?;
+        final foto = (barang['foto_path'] as String?)?.split('|') ?? <String>[];
+        final rata = (_penjual?['rata'] as num?)?.toDouble();
         return Scaffold(
             appBar: AppBar(title: const Text('Detail Barang')),
             body: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                    if (foto != null) Image.file(File(foto), height: 280),
+                    if (foto.isNotEmpty)
+                        SizedBox(
+                            height: 280,
+                            child: PageView(
+                                onPageChanged: (i) => setState(() => _halaman = i),
+                                children: [
+                                    for (final f in foto)
+                                        Image.file(File(f), fit: BoxFit.contain),
+                                ],
+                            ),
+                        ),
+                    if (foto.length > 1)
+                        Center(child: Text('${_halaman + 1}/${foto.length}')),
                     const SizedBox(height: 16),
                     Text(
                         '${barang['nama']}',
@@ -69,7 +89,29 @@ class _BarangDetailScreenState extends State<BarangDetailScreen> {
                     Text('Kondisi: ${barang['kondisi']}'),
                     const SizedBox(height: 8),
                     Text('${barang['deskripsi']}'),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+                    if (_penjual != null)
+                        Card(
+                            child: ListTile(
+                                leading: const Icon(Icons.storefront),
+                                title: Text('${_penjual!['nama']}'),
+                                subtitle: Text(
+                                    rata == null
+                                        ? 'Belum ada ulasan'
+                                        : '★ ${rata.toStringAsFixed(1)} (${_penjual!['jumlah']} ulasan)',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) => UlasanPenjualScreen(
+                                            penjualId: barang['penjual_id'] as int,
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    const SizedBox(height: 8),
                     if (_pembeli) ...[
                         OutlinedButton.icon(
                             onPressed: _nego,
@@ -79,11 +121,11 @@ class _BarangDetailScreenState extends State<BarangDetailScreen> {
                         FilledButton(
                             onPressed: _sudahNego
                                 ? () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) => CheckoutScreen(barang: barang),
-                                    ),
-                                )
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => CheckoutScreen(barang: barang),
+                                ),
+                            )
                                 : null,
                             child: const Text('Checkout'),
                         ),

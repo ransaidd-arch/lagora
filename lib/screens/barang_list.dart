@@ -90,7 +90,7 @@ class _BarangListState extends State<BarangList> {
     }
 
     Widget _item(Map<String, Object?> b) {
-        final foto = b['foto_path'] as String?;
+        final foto = (b['foto_path'] as String?)?.split('|').first;
         final status = b['status_pesanan'] as String?;
         final terkunci = widget.penjual && status != null;
         return Card(
