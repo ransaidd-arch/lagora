@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../services/barang_service.dart';
+import '../widgets/field_berlabel.dart';
 
 const _maksFoto = 5;
 
@@ -21,11 +22,12 @@ class BarangFormScreen extends StatefulWidget {
 class _BarangFormScreenState extends State<BarangFormScreen> {
     final _form = GlobalKey<FormState>();
     late final _nama = _isi('nama');
-    late final _harga = _isi('harga');
+    late final _harga = TextEditingController(text: beriTitik('${widget.barang?['harga'] ?? ''}'));
     late final _kondisi = _isi('kondisi');
     late final _deskripsi = _isi('deskripsi');
     late final List<String> _foto = _fotoAwal();
     late int? _kategoriId = widget.barang?['kategori_id'] as int?;
+    late String? _lokasi = widget.barang?['lokasi'] as String?;
     List<Map<String, Object?>>? _kategori;
 
     TextEditingController _isi(String kolom) =>
@@ -88,8 +90,9 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
 
         await BarangService.simpan({
             'kategori_id': _kategoriId,
+            'lokasi': _lokasi,
             'nama': _nama.text.trim(),
-            'harga': int.parse(_harga.text.trim()),
+            'harga': int.parse(_harga.text.replaceAll('.', '')),
             'kondisi': _kondisi.text.trim(),
             'deskripsi': _deskripsi.text.trim(),
             'foto_path': _foto.join('|'),
@@ -105,14 +108,16 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
         }) {
         return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: TextFormField(
+            child: FieldBerlabel(
+                label: label,
                 controller: controller,
-                maxLines: baris,
-                keyboardType: angka ? TextInputType.number : null,
-                decoration: InputDecoration(labelText: label),
+                hint: 'Masukkan ${label.toLowerCase()}',
+                baris: baris,
+                keyboard: angka ? TextInputType.number : null,
+                format: angka ? [FormatRibuan()] : null,
                 validator: (v) {
-                    if (v!.trim().isEmpty) return '$label wajib diisi';
-                    if (angka && (int.tryParse(v.trim()) ?? 0) <= 0) {
+                    if (v.isEmpty) return '$label wajib diisi';
+                    if (angka && (int.tryParse(v.replaceAll('.', '')) ?? 0) <= 0) {
                         return 'Isi angka saja, lebih dari 0';
                     }
                     return null;
@@ -132,7 +137,10 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                             padding: const EdgeInsets.only(right: 8),
                             child: Stack(
                                 children: [
-                                    Image.file(File(_foto[i]), height: 120, width: 120, fit: BoxFit.cover),
+                                    ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Image.file(File(_foto[i]), height: 120, width: 120, fit: BoxFit.cover),
+                                    ),
                                     Positioned(
                                         right: 0,
                                         top: 0,
@@ -203,6 +211,22 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                                     onChanged: (v) => _kategoriId = v,
                                     validator: (v) =>
                                     v == null ? 'Pilih kategori' : null,
+                                ),
+                            ),
+                            Padding(
+                                padding: const EdgeInsets.only(bottom: 16),
+                                child: DropdownButtonFormField<String>(
+                                    initialValue: _lokasi,
+                                    decoration: const InputDecoration(
+                                        labelText: 'Lokasi barang',
+                                    ),
+                                    items: [
+                                        for (final l in daftarLokasi)
+                                            DropdownMenuItem(value: l, child: Text(l)),
+                                    ],
+                                    onChanged: (v) => _lokasi = v,
+                                    validator: (v) =>
+                                    v == null ? 'Pilih lokasi' : null,
                                 ),
                             ),
                             _input(_harga, 'Harga', angka: true),

@@ -60,7 +60,7 @@ class UlasanService {
     static Future<List<Map<String, Object?>>> untukPenjual(int penjualId) async {
         final db = await DbHelper.instance.database;
         return db.rawQuery('''
-            SELECT l.*, u.nama AS pembeli, b.nama AS barang
+            SELECT l.*, u.nama AS pembeli, b.nama AS barang, p.pembeli_id
             FROM ulasan l
             JOIN pesanan p ON p.id = l.pesanan_id
             JOIN barang b ON b.id = p.barang_id

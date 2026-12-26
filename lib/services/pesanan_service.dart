@@ -2,10 +2,13 @@ import '../database/db_helper.dart';
 
 class PesananService {
     static const _query = '''
-        SELECT p.*, b.nama AS barang, b.foto_path, u.nama AS pembeli, u.no_wa
+        SELECT p.*, b.nama AS barang, b.foto_path, u.nama AS pembeli, u.no_wa,
+            s.nama AS penjual,
+            (SELECT id FROM ulasan WHERE pesanan_id = p.id) AS ulasan_id
         FROM pesanan p
         JOIN barang b ON b.id = p.barang_id
         JOIN users u ON u.id = p.pembeli_id
+        JOIN users s ON s.id = b.penjual_id
     ''';
 
     static Future<String> waPenjual(int penjualId) async {

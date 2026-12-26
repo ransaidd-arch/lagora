@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/ulasan_service.dart';
+import '../widgets/field_berlabel.dart';
 
 class UlasanFormScreen extends StatefulWidget {
     const UlasanFormScreen({super.key, this.pesananId, this.ulasan});
@@ -71,12 +72,12 @@ class _UlasanFormScreenState extends State<UlasanFormScreen> {
                                 ],
                             ),
                             const SizedBox(height: 16),
-                            TextFormField(
+                            FieldBerlabel(
+                                label: 'Komentar',
                                 controller: _komentar,
-                                maxLines: 4,
-                                decoration: const InputDecoration(labelText: 'Komentar'),
-                                validator: (v) =>
-                                    v!.trim().isEmpty ? 'Komentar wajib diisi' : null,
+                                hint: 'Ceritakan pengalaman transaksimu',
+                                baris: 4,
+                                validator: (v) => v.isEmpty ? 'Komentar wajib diisi' : null,
                             ),
                             const SizedBox(height: 24),
                             FilledButton(onPressed: _simpan, child: const Text('Simpan')),

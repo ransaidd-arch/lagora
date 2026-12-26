@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/splash_screen.dart';
+import 'theme.dart';
 import 'services/auth_service.dart';
 
 Future<void> main() async {
@@ -19,13 +20,7 @@ class LagoraApp extends StatelessWidget {
         return MaterialApp(
             title: 'Lagora',
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-                colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF14573A)),
-                scaffoldBackgroundColor: const Color(0xFFFAF7EC),
-                inputDecorationTheme: const InputDecorationTheme(
-                    border: OutlineInputBorder(),
-                ),
-            ),
+            theme: buatTema(),
             home: SplashScreen(user: user),
         );
     }

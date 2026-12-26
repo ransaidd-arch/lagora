@@ -19,7 +19,7 @@ class DbHelper {
         final path = join(await getDatabasesPath(), 'lagora.db');
         return openDatabase(
             path,
-            version: 2,
+            version: 3,
             onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
             onCreate: _create,
             onUpgrade: _upgrade,
@@ -29,6 +29,11 @@ class DbHelper {
     Future<void> _upgrade(Database db, int oldVersion, int newVersion) async {
         if (oldVersion < 2) {
             await db.execute('ALTER TABLE ulasan ADD COLUMN balasan TEXT');
+        }
+        if (oldVersion < 3) {
+            await db.execute(
+                "ALTER TABLE barang ADD COLUMN lokasi TEXT NOT NULL DEFAULT 'Solo'",
+            );
         }
     }
 
@@ -59,6 +64,7 @@ class DbHelper {
                 harga INTEGER NOT NULL CHECK (harga > 0),
                 kondisi TEXT NOT NULL,
                 deskripsi TEXT NOT NULL,
+                lokasi TEXT NOT NULL DEFAULT 'Solo',
                 foto_path TEXT
             )
         ''');

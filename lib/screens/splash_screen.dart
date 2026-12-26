@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+import '../widgets/logo_lagora.dart';
 import 'home_screen.dart';
-import 'role_screen.dart';
+import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
     const SplashScreen({super.key, this.user});
@@ -23,7 +25,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 context,
                 MaterialPageRoute(
                     builder: (_) =>
-                        user == null ? const RoleScreen() : HomeScreen(user: user),
+                        user == null ? const LoginScreen() : HomeScreen(user: user),
                 ),
             );
         });
@@ -32,24 +34,15 @@ class _SplashScreenState extends State<SplashScreen> {
     @override
     Widget build(BuildContext context) {
         return const Scaffold(
-            backgroundColor: Color(0xFF14573A),
             body: Center(
                 child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                        Icon(Icons.recycling, size: 96, color: Colors.white),
-                        SizedBox(height: 16),
-                        Text(
-                            'Lagora',
-                            style: TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                            ),
-                        ),
+                        LogoLagora(ukuran: 40),
+                        SizedBox(height: 8),
                         Text(
                             'Barang lama bertemu pemilik baru',
-                            style: TextStyle(color: Colors.white),
+                            style: TextStyle(color: teksRedup),
                         ),
                     ],
                 ),

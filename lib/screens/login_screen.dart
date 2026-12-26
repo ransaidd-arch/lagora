@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../theme.dart';
+import '../widgets/field_berlabel.dart';
+import '../widgets/logo_lagora.dart';
+import '../widgets/pilih_peran.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-    const LoginScreen({super.key, required this.role});
-
-    final String role;
+    const LoginScreen({super.key});
 
     @override
     State<LoginScreen> createState() => _LoginScreenState();
@@ -17,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final _form = GlobalKey<FormState>();
     final _email = TextEditingController();
     final _password = TextEditingController();
+    String _role = 'pembeli';
 
     @override
     void dispose() {
@@ -28,11 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
     Future<void> _login() async {
         if (!_form.currentState!.validate()) return;
 
-        final user = await AuthService.login(
-            _email.text,
-            _password.text,
-            widget.role,
-        );
+        final user = await AuthService.login(_email.text, _password.text, _role);
         if (!mounted) return;
 
         if (user == null) {
@@ -51,50 +50,80 @@ class _LoginScreenState extends State<LoginScreen> {
     @override
     Widget build(BuildContext context) {
         return Scaffold(
-            appBar: AppBar(title: Text('Masuk sebagai ${widget.role}')),
-            body: Center(
+            body: SafeArea(
                 child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(16),
                     child: Form(
                         key: _form,
                         child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                                const SizedBox(height: 8),
+                                const LogoLagora(),
+                                const SizedBox(height: 24),
                                 const Text(
-                                    'Lagora',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
+                                    'Masuk',
+                                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
                                 ),
+                                const SizedBox(height: 4),
                                 const Text(
-                                    'Barang lama bertemu pemilik baru',
-                                    textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 32),
-                                TextFormField(
-                                    controller: _email,
-                                    keyboardType: TextInputType.emailAddress,
-                                    decoration: const InputDecoration(labelText: 'Email'),
-                                    validator: (v) =>
-                                        v!.trim().isEmpty ? 'Email wajib diisi' : null,
-                                ),
-                                const SizedBox(height: 16),
-                                TextFormField(
-                                    controller: _password,
-                                    obscureText: true,
-                                    decoration: const InputDecoration(labelText: 'Password'),
-                                    validator: (v) =>
-                                        v!.isEmpty ? 'Password wajib diisi' : null,
+                                    'Lanjutkan transaksi barang bekas di sekitar Solo Raya.',
+                                    style: TextStyle(fontSize: 15, color: teksRedup),
                                 ),
                                 const SizedBox(height: 24),
-                                FilledButton(onPressed: _login, child: const Text('Masuk')),
-                                TextButton(
-                                    onPressed: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) => RegisterScreen(role: widget.role),
+                                PilihPeran(
+                                    role: _role,
+                                    onChanged: (v) => setState(() => _role = v),
+                                ),
+                                const SizedBox(height: 20),
+                                FieldBerlabel(
+                                    label: 'Email',
+                                    controller: _email,
+                                    hint: 'contoh@email.com',
+                                    keyboard: TextInputType.emailAddress,
+                                    validator: (v) => v.isEmpty ? 'Email wajib diisi' : null,
+                                ),
+                                const SizedBox(height: 20),
+                                FieldBerlabel(
+                                    label: 'Kata sandi',
+                                    controller: _password,
+                                    hint: 'Masukkan kata sandi',
+                                    rahasia: true,
+                                    validator: (v) => v.isEmpty ? 'Kata sandi wajib diisi' : null,
+                                ),
+                                const SizedBox(height: 28),
+                                SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton(
+                                        onPressed: _login,
+                                        child: const Text('Masuk'),
+                                    ),
+                                ),
+                                const SizedBox(height: 12),
+                                Center(
+                                    child: TextButton(
+                                        onPressed: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                                builder: (_) => RegisterScreen(role: _role),
+                                            ),
+                                        ),
+                                        child: const Text.rich(
+                                            TextSpan(
+                                                text: 'Belum punya akun? ',
+                                                style: TextStyle(color: teksRedup),
+                                                children: [
+                                                    TextSpan(
+                                                        text: 'Daftar',
+                                                        style: TextStyle(
+                                                            color: hijauTua,
+                                                            fontWeight: FontWeight.w600,
+                                                        ),
+                                                    ),
+                                                ],
+                                            ),
                                         ),
                                     ),
-                                    child: const Text('Belum punya akun? Daftar'),
                                 ),
                             ],
                         ),

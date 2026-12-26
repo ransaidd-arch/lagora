@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/barang_service.dart';
 import '../services/pesanan_service.dart';
+import '../services/ulasan_service.dart';
+import '../theme.dart';
+import '../widgets/field_berlabel.dart';
 
 class CheckoutScreen extends StatefulWidget {
     const CheckoutScreen({super.key, required this.barang});
@@ -18,6 +23,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final _harga = TextEditingController();
     final _lokasi = TextEditingController();
     DateTime? _jadwal;
+    String _namaPenjual = '';
+
+    @override
+    void initState() {
+        super.initState();
+        UlasanService.info(widget.barang['penjual_id'] as int).then((info) {
+            if (mounted) setState(() => _namaPenjual = '${info['nama']}');
+        });
+    }
 
     @override
     void dispose() {
@@ -70,7 +84,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         final berhasil = await PesananService.buat({
             'pembeli_id': user!['id'],
             'barang_id': widget.barang['id'],
-            'harga_sepakat': int.parse(_harga.text.trim()),
+            'harga_sepakat': int.parse(_harga.text.replaceAll('.', '')),
             'lokasi_cod': _lokasi.text.trim(),
             'jadwal_cod': _format(_jadwal!),
             'tanggal': _format(DateTime.now()),
@@ -81,46 +95,159 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         Navigator.popUntil(context, (route) => route.isFirst);
     }
 
+    Widget _kartuBarang() {
+        final foto = (widget.barang['foto_path'] as String?)?.split('|').first;
+        return Card(
+            child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                    children: [
+                        ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: foto == null
+                                ? Container(
+                                width: 64,
+                                height: 64,
+                                color: const Color(0xFFEFF2EC),
+                            )
+                                : Image.file(File(foto), width: 64, height: 64, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                    Text(
+                                        '${widget.barang['nama']}',
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                    ),
+                                    Text(
+                                        'Penjual: $_namaPenjual',
+                                        style: const TextStyle(fontSize: 13, color: teksRedup),
+                                    ),
+                                    Text(
+                                        'Harga awal ${rupiah(widget.barang['harga'])}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: hijauTua,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ),
+                    ],
+                ),
+            ),
+        );
+    }
+
+    Widget _fieldJadwal() {
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+                const Text('Jadwal COD', style: TextStyle(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 8),
+                InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _pilihJadwal,
+                    child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: garis),
+                        ),
+                        child: Row(
+                            children: [
+                                Expanded(
+                                    child: Text(
+                                        _jadwal == null ? 'Pilih tanggal dan jam' : _format(_jadwal!),
+                                        style: TextStyle(
+                                            color: _jadwal == null
+                                                ? teksRedup.withValues(alpha: 0.6)
+                                                : teksUtama,
+                                        ),
+                                    ),
+                                ),
+                                const Icon(Icons.calendar_today_outlined, size: 18, color: teksRedup),
+                            ],
+                        ),
+                    ),
+                ),
+            ],
+        );
+    }
+
     @override
     Widget build(BuildContext context) {
         return Scaffold(
-            appBar: AppBar(title: const Text('Checkout COD')),
+            appBar: AppBar(
+                titleSpacing: 0,
+                title: const Text(
+                    'Buat pesanan',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+            ),
             body: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(16),
                 child: Form(
                     key: _form,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                            Text('${widget.barang['nama']}'),
-                            Text('Harga awal ${rupiah(widget.barang['harga'])}'),
-                            const SizedBox(height: 16),
-                            TextFormField(
+                            _kartuBarang(),
+                            const SizedBox(height: 8),
+                            FieldBerlabel(
+                                label: 'Harga sepakat',
                                 controller: _harga,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(labelText: 'Harga sepakat'),
-                                validator: (v) => (int.tryParse(v!.trim()) ?? 0) > 0
+                                hint: 'Contoh: 175.000',
+                                bantuan: 'Isi harga hasil nego lewat WhatsApp',
+                                keyboard: TextInputType.number,
+                                format: [FormatRibuan()],
+                                validator: (v) => (int.tryParse(v.replaceAll('.', '')) ?? 0) > 0
                                     ? null
                                     : 'Isi angka saja, lebih dari 0',
                             ),
-                            const SizedBox(height: 16),
-                            TextFormField(
+                            const SizedBox(height: 20),
+                            FieldBerlabel(
+                                label: 'Lokasi COD',
                                 controller: _lokasi,
-                                decoration: const InputDecoration(labelText: 'Lokasi COD'),
-                                validator: (v) =>
-                                    v!.trim().isEmpty ? 'Lokasi wajib diisi' : null,
+                                hint: 'Contoh: Gerbang kampus',
+                                bantuan: 'Masukkan tempat yang sudah disepakati lewat WhatsApp',
+                                validator: (v) => v.isEmpty ? 'Lokasi COD wajib diisi' : null,
                             ),
-                            const SizedBox(height: 16),
-                            OutlinedButton.icon(
-                                onPressed: _pilihJadwal,
-                                icon: const Icon(Icons.calendar_today),
-                                label: Text(
-                                    _jadwal == null ? 'Pilih jadwal COD' : _format(_jadwal!),
+                            const SizedBox(height: 20),
+                            _fieldJadwal(),
+                            const SizedBox(height: 20),
+                            Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF2EC),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: garis),
+                                ),
+                                child: const Row(
+                                    children: [
+                                        Icon(Icons.payments_outlined, color: hijauTua),
+                                        SizedBox(width: 12),
+                                        Text(
+                                            'Bayar tunai saat bertemu',
+                                            style: TextStyle(fontWeight: FontWeight.w500),
+                                        ),
+                                    ],
                                 ),
                             ),
-                            const SizedBox(height: 24),
-                            FilledButton(onPressed: _buat, child: const Text('Buat Pesanan')),
                         ],
+                    ),
+                ),
+            ),
+            bottomNavigationBar: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SafeArea(
+                    top: false,
+                    child: FilledButton(
+                        onPressed: _buat,
+                        child: const Text('Kirim pesanan'),
                     ),
                 ),
             ),
