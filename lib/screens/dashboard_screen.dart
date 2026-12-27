@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../services/barang_service.dart';
@@ -7,6 +5,7 @@ import '../services/ringkasan_service.dart';
 import '../services/ulasan_service.dart';
 import '../theme.dart';
 import '../widgets/badge_barang.dart';
+import '../widgets/gambar_barang.dart';
 import 'barang_form_screen.dart';
 import 'ulasan_list.dart';
 
@@ -112,7 +111,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 height: 110,
                                 child: foto == null || foto.isEmpty
                                     ? const Icon(Icons.image)
-                                    : Image.file(File(foto), fit: BoxFit.cover),
+                                    : gambarBarang(foto),
                             ),
                         ),
                         const SizedBox(width: 12),

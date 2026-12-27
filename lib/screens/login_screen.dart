@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -5,6 +7,7 @@ import '../theme.dart';
 import '../widgets/field_berlabel.dart';
 import '../widgets/logo_lagora.dart';
 import '../widgets/pilih_peran.dart';
+import 'admin_login_screen.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
 
@@ -20,9 +23,30 @@ class _LoginScreenState extends State<LoginScreen> {
     final _email = TextEditingController();
     final _password = TextEditingController();
     String _role = 'pembeli';
+    int _ketukanLogo = 0;
+    Timer? _timerLogo;
+
+    void _ketukLogo() {
+        _timerLogo?.cancel();
+        _ketukanLogo++;
+
+        if (_ketukanLogo >= 5) {
+            _ketukanLogo = 0;
+            Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AdminLoginScreen()),
+            );
+            return;
+        }
+
+        _timerLogo = Timer(const Duration(seconds: 2), () {
+            _ketukanLogo = 0;
+        });
+    }
 
     @override
     void dispose() {
+        _timerLogo?.cancel();
         _email.dispose();
         _password.dispose();
         super.dispose();
@@ -71,7 +95,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                    const LogoLagora(ukuran: 27, warna: Colors.white),
+                                    GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: _ketukLogo,
+                                        child: const LogoLagora(ukuran: 27, warna: Colors.white),
+                                    ),
                                     const SizedBox(height: 22),
                                     Text(
                                         'Temukan barang\nlayak pakai di sekitarmu.',
@@ -116,7 +144,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 PilihPeran(
                                                     role: _role,
                                                     onChanged: (v) => setState(() => _role = v),
-                                                    termasukAdmin: true,
                                                 ),
                                                 const SizedBox(height: 16),
                                                 FieldBerlabel(

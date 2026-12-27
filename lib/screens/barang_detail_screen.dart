@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../widgets/avatar_user.dart';
@@ -11,6 +9,7 @@ import '../services/pesanan_service.dart';
 import '../services/ulasan_service.dart';
 import '../theme.dart';
 import '../widgets/badge_barang.dart';
+import '../widgets/gambar_barang.dart';
 import '../widgets/lihat_foto.dart';
 import 'checkout_screen.dart';
 import 'ulasan_list.dart';
@@ -98,12 +97,7 @@ class _BarangDetailScreenState extends State<BarangDetailScreen> {
                                                     LihatFoto(foto: foto, awal: foto.indexOf(f)),
                                             ),
                                         ),
-                                        child: Image.file(
-                                            File(f),
-                                            fit: BoxFit.cover,
-                                            width: double.infinity,
-                                            height: double.infinity,
-                                        ),
+                                        child: SizedBox.expand(child: gambarBarang(f)),
                                     ),
                             ],
                         ),
@@ -172,8 +166,8 @@ class _BarangDetailScreenState extends State<BarangDetailScreen> {
                                                     '${p['nama']}',
                                                     style: const TextStyle(fontWeight: FontWeight.w600),
                                                 ),
-                                                const Text(
-                                                    'Penjual lokal · COD Solo Raya',
+                                                Text(
+                                                    'Lokasi penjual · ${widget.barang['lokasi']}',
                                                     style: TextStyle(fontSize: 13, color: teksRedup),
                                                 ),
                                                 const SizedBox(height: 4),

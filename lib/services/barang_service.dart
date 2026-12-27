@@ -88,16 +88,21 @@ class BarangService {
         }
         final user = await AuthService.currentUser();
         if (!hanyaTersedia) filter += ' AND penjual_id = ?';
+        final whereArgs = <Object?>['%$cari%'];
+        if (kategoriId != null) whereArgs.add(kategoriId);
+        if (lokasi != null) whereArgs.add(lokasi);
+        if (!hanyaTersedia) whereArgs.add(user?['id']);
         return db.query(
             'barang',
             columns: [
                 '*',
                 '(SELECT nama FROM kategori WHERE id = barang.kategori_id) AS kategori_nama',
+                '(SELECT nama FROM users WHERE id = barang.penjual_id) AS penjual_nama',
                 "(SELECT status FROM pesanan WHERE barang_id = barang.id "
                     "AND status != 'ditolak') AS status_pesanan",
             ],
             where: filter,
-            whereArgs: ['%$cari%', ?kategoriId, ?lokasi, if (!hanyaTersedia) user!['id']],
+            whereArgs: whereArgs,
             orderBy: 'id DESC',
         );
     }

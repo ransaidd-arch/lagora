@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../services/barang_service.dart';
@@ -7,6 +5,7 @@ import '../services/pesanan_service.dart';
 import '../theme.dart';
 import '../widgets/badge_pesanan.dart';
 import '../widgets/baris_info.dart';
+import '../widgets/gambar_barang.dart';
 import '../widgets/kosong.dart';
 import 'pesanan_detail_screen.dart';
 import 'ulasan_form_screen.dart';
@@ -62,7 +61,7 @@ class _PesananListState extends State<PesananList> {
                 color: const Color(0xFFDCEBDD),
                 child: const Icon(Icons.image, color: teksRedup),
             )
-                : Image.file(File(path), width: ukuran, height: ukuran, fit: BoxFit.cover),
+                : SizedBox(width: ukuran, height: ukuran, child: gambarBarang(path)),
         );
     }
 

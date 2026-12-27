@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+
+import 'gambar_barang.dart';
 
 class LihatFoto extends StatefulWidget {
   const LihatFoto({super.key, required this.foto, required this.awal});
@@ -52,7 +52,7 @@ class _LihatFotoState extends State<LihatFoto> {
             onInteractionEnd: (_) => setState(
                   () => _diperbesar = kontrol.value.getMaxScaleOnAxis() > 1.01,
             ),
-            child: Center(child: Image.file(File(widget.foto[i]))),
+            child: Center(child: gambarBarang(widget.foto[i], fit: BoxFit.contain)),
           );
         },
       ),

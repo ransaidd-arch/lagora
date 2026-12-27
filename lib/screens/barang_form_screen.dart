@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../services/barang_service.dart';
 import '../theme.dart';
 import '../widgets/field_berlabel.dart';
+import '../widgets/gambar_barang.dart';
 
 const _maksFoto = 5;
 
@@ -157,7 +158,11 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                                 children: [
                                     ClipRRect(
                                         borderRadius: BorderRadius.circular(12),
-                                        child: Image.file(File(_foto[i]), height: 120, width: 120, fit: BoxFit.cover),
+                                        child: SizedBox(
+                                            width: 120,
+                                            height: 120,
+                                            child: gambarBarang(_foto[i]),
+                                        ),
                                     ),
                                     Positioned(
                                         right: 0,

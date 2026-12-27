@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'demo_data.dart';
+
 class DbHelper {
     DbHelper._();
     static final DbHelper instance = DbHelper._();
@@ -19,7 +21,7 @@ class DbHelper {
         final path = join(await getDatabasesPath(), 'lagora.db');
         return openDatabase(
             path,
-            version: 6,
+            version: 8,
             onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
             onCreate: _create,
             onUpgrade: _upgrade,
@@ -59,6 +61,13 @@ class DbHelper {
                     conflictAlgorithm: ConflictAlgorithm.ignore,
                 );
             }
+        }
+        if (oldVersion < 7) {
+            await _seedDemo(db);
+        }
+        if (oldVersion < 8) {
+            await _seedDemo(db);
+            await _seedDemoRiwayat(db);
         }
     }
 
@@ -139,6 +148,151 @@ class DbHelper {
         });
         for (final nama in _namaKategori) {
             await db.insert('kategori', {'nama': nama});
+        }
+        await _seedDemo(db);
+        await _seedDemoRiwayat(db);
+    }
+
+    Future<void> _seedDemo(Database db) async {
+        for (final pembeli in [demoPembeli, ...demoPelangganTambahan]) {
+            await db.insert(
+                'users',
+                {
+                    'nama': pembeli.nama,
+                    'email': pembeli.email,
+                    'password': hashPassword(pembeli.password),
+                    'no_wa': pembeli.noWa,
+                    'role': 'pembeli',
+                    'is_admin': 0,
+                    'status_verifikasi': 'disetujui',
+                },
+                conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+        }
+
+        final penjualId = <String, int>{};
+        for (final penjual in demoPenjual) {
+            await db.insert(
+                'users',
+                {
+                    'nama': penjual.nama,
+                    'email': penjual.email,
+                    'password': hashPassword(penjual.password),
+                    'no_wa': penjual.noWa,
+                    'role': 'penjual',
+                    'is_admin': 0,
+                    'status_verifikasi': 'disetujui',
+                },
+                conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+            final hasil = await db.query(
+                'users',
+                columns: ['id'],
+                where: 'email = ? AND role = ?',
+                whereArgs: [penjual.email, 'penjual'],
+                limit: 1,
+            );
+            if (hasil.isNotEmpty) penjualId[penjual.email] = hasil.first['id'] as int;
+        }
+
+        final kategori = await db.query('kategori', columns: ['id', 'nama']);
+        final kategoriId = {
+            for (final item in kategori) '${item['nama']}': item['id'] as int,
+        };
+
+        for (final barang in semuaDemoBarang) {
+            final sellerId = penjualId[barang.penjualEmail];
+            final catId = kategoriId[barang.kategori];
+            if (sellerId == null || catId == null) continue;
+
+            final sudahAda = await db.query(
+                'barang',
+                columns: ['id'],
+                where: 'penjual_id = ? AND nama = ?',
+                whereArgs: [sellerId, barang.nama],
+                limit: 1,
+            );
+            if (sudahAda.isNotEmpty) continue;
+
+            await db.insert('barang', {
+                'penjual_id': sellerId,
+                'kategori_id': catId,
+                'nama': barang.nama,
+                'harga': barang.harga,
+                'kondisi': barang.kondisi,
+                'deskripsi': barang.deskripsi,
+                'lokasi': barang.lokasi,
+                'foto_path': barang.fotoPath,
+            });
+        }
+    }
+
+    Future<void> _seedDemoRiwayat(Database db) async {
+        final akun = await db.query('users', columns: ['id', 'email']);
+        final akunId = {
+            for (final item in akun) '${item['email']}': item['id'] as int,
+        };
+        final penjualId = {
+            for (final penjual in demoPenjual)
+                penjual.email: akunId[penjual.email],
+        };
+
+        for (final riwayat in demoRiwayatPesanan) {
+            final sellerId = penjualId[riwayat.penjualEmail];
+            final buyerId = akunId[riwayat.pembeliEmail];
+            DemoBarang? produk;
+            for (final barang in semuaDemoBarang) {
+                if (barang.slug == riwayat.slugBarang) {
+                    produk = barang;
+                    break;
+                }
+            }
+            if (sellerId == null || buyerId == null || produk == null) continue;
+
+            final barangAda = await db.query(
+                'barang',
+                columns: ['id'],
+                where: 'penjual_id = ? AND nama = ?',
+                whereArgs: [sellerId, produk.nama],
+                limit: 1,
+            );
+            if (barangAda.isEmpty) continue;
+            final barangId = barangAda.first['id'] as int;
+
+            final pesananAda = await db.query(
+                'pesanan',
+                columns: ['id'],
+                where: 'pembeli_id = ? AND barang_id = ?',
+                whereArgs: [buyerId, barangId],
+                limit: 1,
+            );
+            final pesananId = pesananAda.isNotEmpty
+                ? pesananAda.first['id'] as int
+                : await db.insert('pesanan', {
+                    'pembeli_id': buyerId,
+                    'barang_id': barangId,
+                    'harga_sepakat': riwayat.hargaSepakat,
+                    'lokasi_cod': riwayat.lokasiCod,
+                    'jadwal_cod': riwayat.jadwalCod,
+                    'tanggal': riwayat.tanggal,
+                    'status': 'selesai',
+                });
+
+            final ulasanAda = await db.query(
+                'ulasan',
+                columns: ['id'],
+                where: 'pesanan_id = ?',
+                whereArgs: [pesananId],
+                limit: 1,
+            );
+            if (ulasanAda.isEmpty) {
+                await db.insert('ulasan', {
+                    'pesanan_id': pesananId,
+                    'rating': riwayat.rating,
+                    'komentar': riwayat.komentar,
+                    'balasan': riwayat.balasan,
+                });
+            }
         }
     }
 

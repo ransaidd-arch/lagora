@@ -11,6 +11,7 @@ import '../services/ulasan_service.dart';
 import '../theme.dart';
 import '../widgets/badge_pesanan.dart';
 import '../widgets/badge_barang.dart';
+import '../widgets/gambar_barang.dart';
 import '../widgets/lihat_foto.dart';
 import 'ulasan_form_screen.dart';
 
@@ -403,7 +404,11 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
                                         borderRadius: BorderRadius.circular(12),
                                         child: foto == null
                                             ? Container(width: 88, height: 110, color: const Color(0xFFEFF2EC))
-                                            : Image.file(File(foto), width: 88, height: 110, fit: BoxFit.cover),
+                                            : SizedBox(
+                                                width: 88,
+                                                height: 110,
+                                                child: gambarBarang(foto),
+                                            ),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(

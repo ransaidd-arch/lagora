@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 
@@ -7,6 +6,7 @@ import '../services/barang_service.dart';
 import '../theme.dart';
 import '../widgets/badge_barang.dart';
 import '../widgets/kosong.dart';
+import '../widgets/gambar_barang.dart';
 import '../widgets/logo_lagora.dart';
 import 'barang_detail_screen.dart';
 import 'barang_form_screen.dart';
@@ -160,7 +160,7 @@ class _BarangListState extends State<BarangList> {
                 color: const Color(0xFFEFF2EC),
                 child: const Icon(Icons.image, color: teksRedup),
             )
-                : Image.file(File(path), width: 88, height: 88, fit: BoxFit.cover),
+                : SizedBox(width: 88, height: 88, child: gambarBarang(path)),
         );
     }
 
@@ -271,11 +271,12 @@ class _BarangListState extends State<BarangList> {
 
     Widget _kartu(Map<String, Object?> b) {
         final foto = (b['foto_path'] as String?)?.split('|').first;
+        void detail() => _buka(BarangDetailScreen(barang: b));
         return Card(
             margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-                onTap: () => _buka(BarangDetailScreen(barang: b)),
+                onTap: detail,
                 child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Column(
@@ -285,41 +286,71 @@ class _BarangListState extends State<BarangList> {
                                 borderRadius: BorderRadius.circular(12),
                                 child: SizedBox(
                                     width: double.infinity,
-                                    height: 106,
+                                    height: 90,
                                     child: foto == null
                                         ? const ColoredBox(
                                             color: Color(0xFFDCEBDD),
                                             child: Icon(Icons.image_outlined, color: teksRedup),
                                         )
-                                        : Image.file(
-                                            File(foto),
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, _, _) => const ColoredBox(
-                                                color: Color(0xFFDCEBDD),
-                                                child: Icon(Icons.image_outlined, color: teksRedup),
-                                            ),
-                                        ),
+                                        : gambarBarang(foto),
                                 ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
+                            Text(
+                                '${b['nama']}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, height: 1.15, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                                rupiah(b['harga']),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: hijauTua),
+                            ),
+                            const SizedBox(height: 3),
+                            Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F1),
+                                    borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                    '${b['kondisi']}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 10, color: hijauTua),
+                                ),
+                            ),
+                            const SizedBox(height: 3),
                             Row(
                                 children: [
+                                    const Icon(Icons.location_on_outlined, size: 13, color: hijauTua),
+                                    const SizedBox(width: 2),
                                     Expanded(
                                         child: Text(
-                                            '${b['nama']}',
+                                            '${b['lokasi']}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                            style: const TextStyle(fontSize: 10, color: teksRedup),
                                         ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                        rupiah(b['harga']),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: hijauTua),
-                                    ),
                                 ],
+                            ),
+                            const SizedBox(height: 4),
+                            SizedBox(
+                                width: double.infinity,
+                                height: 28,
+                                child: OutlinedButton(
+                                    onPressed: detail,
+                                    style: OutlinedButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        visualDensity: VisualDensity.compact,
+                                        minimumSize: const Size(0, 28),
+                                    ),
+                                    child: const Text('Detail Produk', style: TextStyle(fontSize: 11)),
+                                ),
                             ),
                         ],
                     ),
@@ -653,7 +684,7 @@ class _BarangListState extends State<BarangList> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
-                            mainAxisExtent: 166,
+                            mainAxisExtent: 236,
                         ),
                         itemCount: barang.length,
                         itemBuilder: (_, i) => _kartu(barang[i]),

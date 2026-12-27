@@ -18,7 +18,6 @@ import 'dashboard_screen.dart';
 import 'pesanan_list.dart';
 import 'profil_screen.dart';
 import 'ulasan_list.dart';
-import '../widgets/logo_lagora.dart';
 import 'admin_screen.dart';
 import 'faq_screen.dart';
 import 'login_screen.dart';

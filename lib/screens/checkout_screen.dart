@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -8,6 +6,7 @@ import '../services/pesanan_service.dart';
 import '../services/ulasan_service.dart';
 import '../theme.dart';
 import '../widgets/field_berlabel.dart';
+import '../widgets/gambar_barang.dart';
 
 class CheckoutScreen extends StatefulWidget {
     const CheckoutScreen({super.key, required this.barang});
@@ -59,6 +58,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             context: context,
             builder: (context) => StatefulBuilder(
                 builder: (context, setDialogState) => AlertDialog(
+                    scrollable: true,
                     icon: const Icon(Icons.handshake_outlined, color: hijauTua, size: 34),
                     title: const Text('Komitmen transaksi COD'),
                     content: Column(
@@ -160,7 +160,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 height: 64,
                                 color: const Color(0xFFEFF2EC),
                             )
-                                : Image.file(File(foto), width: 64, height: 64, fit: BoxFit.cover),
+                                : SizedBox(width: 64, height: 64, child: gambarBarang(foto)),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -169,14 +169,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 children: [
                                     Text(
                                         '${widget.barang['nama']}',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                     ),
                                     Text(
                                         'Penjual: $_namaPenjual',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 13, color: teksRedup),
                                     ),
                                     Text(
                                         'Harga awal ${rupiah(widget.barang['harga'])}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: hijauTua,
