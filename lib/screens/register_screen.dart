@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../services/auth_service.dart';
 import '../theme.dart';
@@ -22,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final _noWa = TextEditingController();
     final _password = TextEditingController();
     late String _role = widget.role;
+    String? _idCardPath;
 
     @override
     void dispose() {
@@ -34,6 +40,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     Future<void> _daftar() async {
         if (!_form.currentState!.validate()) return;
+        if (_role == 'penjual' && _idCardPath == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Foto kartu identitas wajib ditambahkan untuk akun penjual')),
+            );
+            return;
+        }
 
         final berhasil = await AuthService.register(
             _nama.text,
@@ -41,17 +53,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
             _noWa.text.trim().replaceFirst(RegExp(r'^0'), '62'),
             _password.text,
             _role,
+            idCardPath: _role == 'penjual' ? _idCardPath : null,
         );
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content: Text(
-                    berhasil ? 'Akun dibuat, silakan masuk' : 'Email sudah terdaftar',
+                    berhasil
+                        ? _role == 'penjual'
+                            ? 'Pendaftaran penjual dikirim. Tunggu persetujuan admin sebelum masuk.'
+                            : 'Akun dibuat, silakan masuk'
+                        : 'Email sudah terdaftar',
                 ),
             ),
         );
         if (berhasil) Navigator.pop(context);
+    }
+
+    Future<void> _pilihIdCard(ImageSource source) async {
+        final image = await ImagePicker().pickImage(
+            source: source,
+            maxWidth: 1600,
+            imageQuality: 85,
+        );
+        if (image == null) return;
+        final folder = await getApplicationDocumentsDirectory();
+        final ekstensi = p.extension(image.path).isEmpty ? '.jpg' : p.extension(image.path);
+        final tujuan = p.join(
+            folder.path,
+            'id_card_${DateTime.now().millisecondsSinceEpoch}$ekstensi',
+        );
+        await File(image.path).copy(tujuan);
+        if (mounted) setState(() => _idCardPath = tujuan);
     }
 
     @override
@@ -117,6 +151,65 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     rahasia: true,
                                     validator: (v) => v.length < 6 ? 'Minimal 6 karakter' : null,
                                 ),
+                                if (_role == 'penjual') ...[
+                                    const SizedBox(height: 20),
+                                    const Text(
+                                        'Foto kartu identitas',
+                                        style: TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                        'Unggah gambar KTP atau kartu identitas yang jelas.',
+                                        style: TextStyle(fontSize: 13, color: teksRedup),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    if (_idCardPath != null)
+                                        ClipRRect(
+                                            borderRadius: BorderRadius.circular(14),
+                                            child: Image.file(
+                                                File(_idCardPath!),
+                                                height: 190,
+                                                width: double.infinity,
+                                                fit: BoxFit.cover,
+                                            ),
+                                        )
+                                    else
+                                        Container(
+                                            height: 120,
+                                            width: double.infinity,
+                                            decoration: BoxDecoration(
+                                                color: const Color(0xFFE5EFE8),
+                                                borderRadius: BorderRadius.circular(14),
+                                                border: Border.all(color: garis),
+                                            ),
+                                            child: const Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                    Icon(Icons.badge_outlined, size: 34, color: hijauTua),
+                                                    SizedBox(height: 6),
+                                                    Text('Belum ada gambar dipilih', style: TextStyle(color: teksRedup)),
+                                                ],
+                                            ),
+                                        ),
+                                    const SizedBox(height: 10),
+                                    Row(children: [
+                                        Expanded(
+                                            child: FilledButton.tonalIcon(
+                                                onPressed: () => _pilihIdCard(ImageSource.camera),
+                                                icon: const Icon(Icons.photo_camera_outlined),
+                                                label: const Text('Ambil foto'),
+                                            ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                            child: OutlinedButton.icon(
+                                                onPressed: () => _pilihIdCard(ImageSource.gallery),
+                                                icon: const Icon(Icons.photo_library_outlined),
+                                                label: const Text('Pilih gambar'),
+                                            ),
+                                        ),
+                                    ]),
+                                ],
                                 const SizedBox(height: 28),
                                 SizedBox(
                                     width: double.infinity,

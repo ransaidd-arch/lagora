@@ -24,12 +24,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final _lokasi = TextEditingController();
     DateTime? _jadwal;
     String _namaPenjual = '';
+    bool _setujuCOD = false;
 
     @override
     void initState() {
         super.initState();
         UlasanService.info(widget.barang['penjual_id'] as int).then((info) {
             if (mounted) setState(() => _namaPenjual = '${info['nama']}');
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _tampilkanPeringatanCOD();
         });
     }
 
@@ -47,6 +51,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     void _pesan(String teks) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
+    }
+
+    Future<void> _tampilkanPeringatanCOD() async {
+        var setuju = false;
+        final hasil = await showDialog<bool>(
+            context: context,
+            builder: (context) => StatefulBuilder(
+                builder: (context, setDialogState) => AlertDialog(
+                    icon: const Icon(Icons.handshake_outlined, color: hijauTua, size: 34),
+                    title: const Text('Komitmen transaksi COD'),
+                    content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                            const Text(
+                                'Dengan memesan barang, kamu bertanggung jawab untuk datang ke lokasi pada jadwal COD yang disepakati. Jika berhalangan, segera hubungi penjual.',
+                                style: TextStyle(height: 1.4),
+                            ),
+                            const SizedBox(height: 12),
+                            CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                title: const Text('Saya setuju'),
+                                value: setuju,
+                                onChanged: (nilai) => setDialogState(() => setuju = nilai ?? false),
+                            ),
+                        ],
+                    ),
+                    actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Nanti saja'),
+                        ),
+                        FilledButton(
+                            onPressed: setuju ? () => Navigator.pop(context, true) : null,
+                            child: const Text('Lanjutkan'),
+                        ),
+                    ],
+                ),
+            ),
+        );
+        if (mounted && hasil == true) setState(() => _setujuCOD = true);
     }
 
     Future<void> _pilihJadwal() async {
@@ -74,6 +120,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
 
     Future<void> _buat() async {
+        if (!_setujuCOD) {
+            _pesan('Setujui komitmen COD terlebih dahulu');
+            return;
+        }
         if (!_form.currentState!.validate()) return;
         if (_jadwal == null || _jadwal!.isBefore(DateTime.now())) {
             _pesan('Pilih jadwal COD yang belum lewat');
@@ -237,6 +287,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                 ),
                             ),
+                            const SizedBox(height: 12),
+                            Card(
+                                child: CheckboxListTile(
+                                    value: _setujuCOD,
+                                    controlAffinity: ListTileControlAffinity.leading,
+                                    activeColor: hijauTua,
+                                    title: const Text(
+                                        'Saya setuju',
+                                        style: TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                    subtitle: const Text(
+                                        'Saya bertanggung jawab untuk hadir pada jadwal COD yang disepakati.',
+                                    ),
+                                    onChanged: (nilai) => setState(() => _setujuCOD = nilai ?? false),
+                                ),
+                            ),
                         ],
                     ),
                 ),
@@ -246,8 +312,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 child: SafeArea(
                     top: false,
                     child: FilledButton(
-                        onPressed: _buat,
-                        child: const Text('Kirim pesanan'),
+                        onPressed: _setujuCOD ? _buat : null,
+                        child: const Text('Pesan Sekarang'),
                     ),
                 ),
             ),

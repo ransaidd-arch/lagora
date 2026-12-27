@@ -34,6 +34,18 @@ class _LoginScreenState extends State<LoginScreen> {
         final user = await AuthService.login(_email.text, _password.text, _role);
         if (!mounted) return;
 
+        if (user?['_login_error'] == 'menunggu') {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Pendaftaran penjual sedang menunggu persetujuan admin')),
+            );
+            return;
+        }
+        if (user?['_login_error'] == 'ditolak') {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Pendaftaran penjual ditolak. Hubungi admin untuk informasi.')),
+            );
+            return;
+        }
         if (user == null) {
             ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Email atau password salah')),
@@ -50,84 +62,119 @@ class _LoginScreenState extends State<LoginScreen> {
     @override
     Widget build(BuildContext context) {
         return Scaffold(
+            backgroundColor: hijauTua,
             body: SafeArea(
-                child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Form(
-                        key: _form,
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                                const SizedBox(height: 8),
-                                const LogoLagora(),
-                                const SizedBox(height: 24),
-                                const Text(
-                                    'Masuk',
-                                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                    'Lanjutkan transaksi barang bekas di sekitar Solo Raya.',
-                                    style: TextStyle(fontSize: 15, color: teksRedup),
-                                ),
-                                const SizedBox(height: 24),
-                                PilihPeran(
-                                    role: _role,
-                                    onChanged: (v) => setState(() => _role = v),
-                                ),
-                                const SizedBox(height: 20),
-                                FieldBerlabel(
-                                    label: 'Email',
-                                    controller: _email,
-                                    hint: 'contoh@email.com',
-                                    keyboard: TextInputType.emailAddress,
-                                    validator: (v) => v.isEmpty ? 'Email wajib diisi' : null,
-                                ),
-                                const SizedBox(height: 20),
-                                FieldBerlabel(
-                                    label: 'Kata sandi',
-                                    controller: _password,
-                                    hint: 'Masukkan kata sandi',
-                                    rahasia: true,
-                                    validator: (v) => v.isEmpty ? 'Kata sandi wajib diisi' : null,
-                                ),
-                                const SizedBox(height: 28),
-                                SizedBox(
-                                    width: double.infinity,
-                                    child: FilledButton(
-                                        onPressed: _login,
-                                        child: const Text('Masuk'),
-                                    ),
-                                ),
-                                const SizedBox(height: 12),
-                                Center(
-                                    child: TextButton(
-                                        onPressed: () => Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                                builder: (_) => RegisterScreen(role: _role),
-                                            ),
+                child: Column(
+                    children: [
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 20, 24, 26),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                    const LogoLagora(ukuran: 27, warna: Colors.white),
+                                    const SizedBox(height: 22),
+                                    Text(
+                                        'Temukan barang\nlayak pakai di sekitarmu.',
+                                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                            color: Colors.white,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.bold,
                                         ),
-                                        child: const Text.rich(
-                                            TextSpan(
-                                                text: 'Belum punya akun? ',
-                                                style: TextStyle(color: teksRedup),
-                                                children: [
-                                                    TextSpan(
-                                                        text: 'Daftar',
-                                                        style: TextStyle(
-                                                            color: hijauTua,
-                                                            fontWeight: FontWeight.w600,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                        'Jual beli lokal yang lebih mudah bersama Lagora.',
+                                        style: TextStyle(color: Color(0xFFD8E9DF), fontSize: 13),
+                                    ),
+                                ],
+                            ),
+                        ),
+                        Expanded(
+                            child: Container(
+                                width: double.infinity,
+                                decoration: const BoxDecoration(
+                                    color: krem,
+                                    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                                ),
+                                child: SingleChildScrollView(
+                                    padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+                                    child: Form(
+                                        key: _form,
+                                        child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                                const Text(
+                                                    'Selamat datang',
+                                                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
+                                                ),
+                                                const SizedBox(height: 5),
+                                                const Text(
+                                                    'Masuk untuk melanjutkan.',
+                                                    style: TextStyle(fontSize: 14, color: teksRedup),
+                                                ),
+                                                const SizedBox(height: 20),
+                                                PilihPeran(
+                                                    role: _role,
+                                                    onChanged: (v) => setState(() => _role = v),
+                                                    termasukAdmin: true,
+                                                ),
+                                                const SizedBox(height: 16),
+                                                FieldBerlabel(
+                                                    label: 'Email',
+                                                    controller: _email,
+                                                    hint: 'contoh@email.com',
+                                                    keyboard: TextInputType.emailAddress,
+                                                    validator: (v) => v.isEmpty ? 'Email wajib diisi' : null,
+                                                ),
+                                                const SizedBox(height: 16),
+                                                FieldBerlabel(
+                                                    label: 'Kata sandi',
+                                                    controller: _password,
+                                                    hint: 'Masukkan kata sandi',
+                                                    rahasia: true,
+                                                    validator: (v) => v.isEmpty ? 'Kata sandi wajib diisi' : null,
+                                                ),
+                                                const SizedBox(height: 24),
+                                                SizedBox(
+                                                    width: double.infinity,
+                                                    child: FilledButton(
+                                                        onPressed: _login,
+                                                        child: const Text('Masuk'),
+                                                    ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                if (_role != 'admin') Center(
+                                                    child: TextButton(
+                                                        onPressed: () => Navigator.push(
+                                                            context,
+                                                            MaterialPageRoute(
+                                                                builder: (_) => RegisterScreen(role: _role),
+                                                            ),
+                                                        ),
+                                                        child: const Text.rich(
+                                                            TextSpan(
+                                                                text: 'Belum punya akun? ',
+                                                                style: TextStyle(color: teksRedup),
+                                                                children: [
+                                                                    TextSpan(
+                                                                        text: 'Daftar',
+                                                                        style: TextStyle(
+                                                                            color: hijauTua,
+                                                                            fontWeight: FontWeight.w700,
+                                                                        ),
+                                                                    ),
+                                                                ],
+                                                            ),
                                                         ),
                                                     ),
-                                                ],
-                                            ),
+                                                ),
+                                            ],
                                         ),
                                     ),
                                 ),
-                            ],
+                            ),
                         ),
-                    ),
+                    ],
                 ),
             ),
         );

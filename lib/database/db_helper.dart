@@ -19,7 +19,7 @@ class DbHelper {
         final path = join(await getDatabasesPath(), 'lagora.db');
         return openDatabase(
             path,
-            version: 3,
+            version: 6,
             onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
             onCreate: _create,
             onUpgrade: _upgrade,
@@ -35,6 +35,31 @@ class DbHelper {
                 "ALTER TABLE barang ADD COLUMN lokasi TEXT NOT NULL DEFAULT 'Solo'",
             );
         }
+        if (oldVersion < 4) {
+            await db.execute('ALTER TABLE users ADD COLUMN id_card_path TEXT');
+        }
+        if (oldVersion < 5) {
+            await db.execute("ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0");
+            await db.execute("ALTER TABLE users ADD COLUMN status_verifikasi TEXT NOT NULL DEFAULT 'disetujui'");
+            await db.insert('users', {
+                'nama': 'Admin Lagora',
+                'email': 'admin@lagora.com',
+                'password': hashPassword('admin123'),
+                'no_wa': '6280000000000',
+                'role': 'penjual',
+                'is_admin': 1,
+                'status_verifikasi': 'disetujui',
+            });
+        }
+        if (oldVersion < 6) {
+            for (final nama in _namaKategori) {
+                await db.insert(
+                    'kategori',
+                    {'nama': nama},
+                    conflictAlgorithm: ConflictAlgorithm.ignore,
+                );
+            }
+        }
     }
 
     Future<void> _create(Database db, int version) async {
@@ -46,6 +71,10 @@ class DbHelper {
                 password TEXT NOT NULL,
                 no_wa TEXT NOT NULL,
                 role TEXT NOT NULL CHECK (role IN ('penjual', 'pembeli')),
+                id_card_path TEXT,
+                is_admin INTEGER NOT NULL DEFAULT 0,
+                status_verifikasi TEXT NOT NULL DEFAULT 'disetujui'
+                    CHECK (status_verifikasi IN ('menunggu', 'disetujui', 'ditolak')),
                 UNIQUE (email, role)
             )
         ''');
@@ -99,8 +128,35 @@ class DbHelper {
             'no_wa': '6281234567890',
             'role': 'penjual',
         });
-        for (final nama in ['Elektronik', 'Fashion', 'Olahraga', 'Lainnya']) {
+        await db.insert('users', {
+            'nama': 'Admin Lagora',
+            'email': 'admin@lagora.com',
+            'password': hashPassword('admin123'),
+            'no_wa': '6280000000000',
+            'role': 'penjual',
+            'is_admin': 1,
+            'status_verifikasi': 'disetujui',
+        });
+        for (final nama in _namaKategori) {
             await db.insert('kategori', {'nama': nama});
         }
     }
+
+    static const _namaKategori = [
+        'Elektronik',
+        'Fashion',
+        'Olahraga',
+        'Furniture',
+        'Rumah & Dapur',
+        'Buku & Hobi',
+        'Otomotif',
+        'Bayi & Anak',
+        'Kecantikan',
+        'Hewan Peliharaan',
+        'Tanaman',
+        'Musik',
+        'Kantor',
+        'Koleksi & Antik',
+        'Lainnya',
+    ];
 }

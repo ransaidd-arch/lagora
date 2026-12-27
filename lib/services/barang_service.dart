@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../database/db_helper.dart';
@@ -12,6 +15,48 @@ const daftarLokasi = [
     'Sragen',
     'Klaten',
 ];
+
+/// Muat seluruh kabupaten/kota Indonesia. API ini hanya dipakai saat pembeli
+/// membuka pemilih lokasi; daftar lokal tetap tersedia saat offline.
+List<String>? _cacheLokasi;
+
+Future<List<String>> muatDaftarLokasi() async {
+    if (_cacheLokasi != null) return _cacheLokasi!;
+    try {
+        final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+        try {
+            final request = await client.getUrl(Uri.parse(
+                'https://www.emsifa.com/api-wilayah-indonesia/api/provinces.json',
+            ));
+            final response = await request.close().timeout(const Duration(seconds: 8));
+            if (response.statusCode != HttpStatus.ok) return daftarLokasi;
+            final provinces = jsonDecode(await response.transform(utf8.decoder).join()) as List;
+            final locations = <String>{};
+            await Future.wait(provinces.map((province) async {
+                try {
+                    final req = await client.getUrl(Uri.parse(
+                        'https://www.emsifa.com/api-wilayah-indonesia/api/regencies/${province['id']}.json',
+                    ));
+                    final res = await req.close().timeout(const Duration(seconds: 8));
+                    if (res.statusCode != HttpStatus.ok) return;
+                    final rows = jsonDecode(await res.transform(utf8.decoder).join()) as List;
+                    for (final row in rows) {
+                        final name = '${row['name']}'.trim();
+                        locations.add(name);
+                    }
+                } catch (_) {}
+            }));
+            if (locations.isEmpty) return daftarLokasi;
+            locations.addAll(daftarLokasi);
+            _cacheLokasi = locations.toList()..sort();
+            return _cacheLokasi!;
+        } finally {
+            client.close(force: true);
+        }
+    } catch (_) {
+        return daftarLokasi;
+    }
+}
 
 String rupiah(Object? angka) {
     final teks = '$angka'.replaceAllMapped(

@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../services/barang_service.dart';
+import '../theme.dart';
 import '../widgets/field_berlabel.dart';
 
 const _maksFoto = 5;
@@ -29,6 +30,7 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
     late int? _kategoriId = widget.barang?['kategori_id'] as int?;
     late String? _lokasi = widget.barang?['lokasi'] as String?;
     List<Map<String, Object?>>? _kategori;
+    List<String> _lokasiPilihan = daftarLokasi;
 
     TextEditingController _isi(String kolom) =>
         TextEditingController(text: '${widget.barang?[kolom] ?? ''}');
@@ -43,6 +45,11 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
         super.initState();
         BarangService.kategori().then((data) {
             if (mounted) setState(() => _kategori = data);
+        });
+        muatDaftarLokasi().then((data) {
+            if (!mounted) return;
+            final pilihan = {...data, ?_lokasi}.toList()..sort();
+            setState(() => _lokasiPilihan = pilihan);
         });
     }
 
@@ -79,11 +86,22 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
         if (mounted) setState(() {});
     }
 
+    Future<void> _pilihLokasi(FormFieldState<String> field) async {
+        final hasil = await showModalBottomSheet<String>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => _CariLokasiSheet(daftar: _lokasiPilihan, lokasi: _lokasi),
+        );
+        if (hasil == null || !mounted) return;
+        setState(() => _lokasi = hasil);
+        field.didChange(hasil);
+    }
+
     Future<void> _simpan() async {
         if (!_form.currentState!.validate()) return;
-        if (_foto.isEmpty) {
+        if (_foto.length < 2) {
             ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Minimal 1 foto barang')),
+                const SnackBar(content: Text('Minimal 2 foto barang')),
             );
             return;
         }
@@ -175,7 +193,7 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                         children: [
                             if (_foto.isNotEmpty) _daftarFoto(),
                             Text(
-                                '${_foto.length}/$_maksFoto foto',
+                                '${_foto.length}/$_maksFoto foto (minimal 2)',
                                 textAlign: TextAlign.center,
                             ),
                             Row(
@@ -215,18 +233,26 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                             ),
                             Padding(
                                 padding: const EdgeInsets.only(bottom: 16),
-                                child: DropdownButtonFormField<String>(
+                                child: FormField<String>(
                                     initialValue: _lokasi,
-                                    decoration: const InputDecoration(
-                                        labelText: 'Lokasi barang',
+                                    validator: (v) => v == null ? 'Pilih lokasi' : null,
+                                    builder: (field) => InkWell(
+                                        onTap: () => _pilihLokasi(field),
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: InputDecorator(
+                                            decoration: InputDecoration(
+                                                labelText: 'Lokasi barang',
+                                                errorText: field.errorText,
+                                                suffixIcon: const Icon(Icons.search),
+                                            ),
+                                            child: Text(
+                                                field.value ?? 'Cari kota atau kabupaten',
+                                                style: TextStyle(
+                                                    color: field.value == null ? teksRedup : teksUtama,
+                                                ),
+                                            ),
+                                        ),
                                     ),
-                                    items: [
-                                        for (final l in daftarLokasi)
-                                            DropdownMenuItem(value: l, child: Text(l)),
-                                    ],
-                                    onChanged: (v) => _lokasi = v,
-                                    validator: (v) =>
-                                    v == null ? 'Pilih lokasi' : null,
                                 ),
                             ),
                             _input(_harga, 'Harga', angka: true),
@@ -238,6 +264,79 @@ class _BarangFormScreenState extends State<BarangFormScreen> {
                             ),
                         ],
                     ),
+                ),
+            ),
+        );
+    }
+}
+
+class _CariLokasiSheet extends StatefulWidget {
+    const _CariLokasiSheet({required this.daftar, required this.lokasi});
+    final List<String> daftar;
+    final String? lokasi;
+
+    @override
+    State<_CariLokasiSheet> createState() => _CariLokasiSheetState();
+}
+
+class _CariLokasiSheetState extends State<_CariLokasiSheet> {
+    final _cari = TextEditingController();
+
+    @override
+    void dispose() {
+        _cari.dispose();
+        super.dispose();
+    }
+
+    @override
+    Widget build(BuildContext context) {
+        final kata = _cari.text.trim().toLowerCase();
+        final hasil = widget.daftar
+            .where((lokasi) => lokasi.toLowerCase().contains(kata))
+            .toList();
+        return SafeArea(
+            child: Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: SizedBox(
+                    height: MediaQuery.sizeOf(context).height * 0.78,
+                    child: Column(children: [
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                            child: TextField(
+                                controller: _cari,
+                                autofocus: true,
+                                decoration: InputDecoration(
+                                    labelText: 'Cari kota atau kabupaten',
+                                    prefixIcon: const Icon(Icons.search),
+                                    suffixIcon: _cari.text.isEmpty
+                                        ? null
+                                        : IconButton(
+                                            onPressed: () { _cari.clear(); setState(() {}); },
+                                            icon: const Icon(Icons.close),
+                                        ),
+                                ),
+                                onChanged: (_) => setState(() {}),
+                            ),
+                        ),
+                        Expanded(
+                            child: hasil.isEmpty
+                                ? const Center(child: Text('Lokasi tidak ditemukan'))
+                                : ListView.builder(
+                                    itemCount: hasil.length,
+                                    itemBuilder: (context, index) {
+                                        final lokasi = hasil[index];
+                                        return ListTile(
+                                            leading: const Icon(Icons.location_on_outlined),
+                                            title: Text(lokasi),
+                                            trailing: widget.lokasi == lokasi
+                                                ? const Icon(Icons.check, color: hijauTua)
+                                                : null,
+                                            onTap: () => Navigator.pop(context, lokasi),
+                                        );
+                                    },
+                                ),
+                        ),
+                    ]),
                 ),
             ),
         );

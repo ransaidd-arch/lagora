@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-const hijauTua = Color(0xFF163F29);
-const hijauMuda = Color(0xFFA8F695);
-const krem = Color(0xFFF9FAF5);
-const teksUtama = Color(0xFF091F16);
-const teksRedup = Color(0xFF52645A);
-const garis = Color(0xFFDCE3D8);
+const hijauTua = Color(0xFF0B3D2E);
+const hijauMuda = Color(0xFF79B993);
+const krem = Color(0xFFF1F7F3);
+const teksUtama = Color(0xFF102B22);
+const teksRedup = Color(0xFF587167);
+const garis = Color(0xFFD5E3DA);
 
 ThemeData buatTema() {
     final dasar = ThemeData(
